@@ -22,4 +22,5 @@ datasources:
     jsonData:
       timeField: "@timestamp"
       esVersion: "8.0.0"
+      logMessageField: "message"
     editable: true
