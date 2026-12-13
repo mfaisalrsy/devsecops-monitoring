@@ -1,0 +1,38 @@
+groups:
+  - name: security_critical
+    rules:
+      - alert: SSHBruteForceDetected
+        expr: rate(auth_failed_total[5m]) * 60 > 10
+        for: 1m
+        labels:
+          severity: critical
+          team: security
+        annotations:
+          summary: "SSH brute force on {{ $labels.instance }}"
+          description: "{{ $value | printf \"%.1f\" }} failed logins/min. Threshold: 10."
+          runbook: "https://wiki/runbooks/ssh-bruteforce"
+
+      - alert: UnauthorizedAPISpike
+        expr: rate(http_requests_total{status="401"}[5m]) > 0.5
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High 401 rate on {{ $labels.instance }}"
+          description: "{{ $value | printf \"%.2f\" }} unauthorized req/s"
+
+      - alert: ContainerCrashLoop
+        expr: increase(kube_pod_container_status_restarts_total[30m]) > 5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Crash loop detected on {{ $labels.instance }}"
+
+      - alert: DiskSpaceCritical
+        expr: (1 - node_filesystem_free_bytes / node_filesystem_size_bytes) * 100 > 90
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Disk > 90% on {{ $labels.instance }}"

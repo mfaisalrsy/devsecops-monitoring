@@ -1,0 +1,19 @@
+filebeat.inputs:
+  - type: filestream
+    id: nginx-access-logs
+    enabled: true
+    paths:
+      - /var/log/nginx-app/access.log
+    fields:
+      log_type: nginx_access
+
+  - type: filestream
+    id: ssh-auth-logs
+    enabled: true
+    paths:
+      - /var/log/nginx-app/auth.log
+    fields:
+      log_type: auth
+
+output.logstash:
+  hosts: ["logstash:5044"]

@@ -1,0 +1,47 @@
+name: Deploy with Security Monitoring
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  deploy-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Prometheus Alert Rules
+        run: |
+          docker run --rm --entrypoint promtool -v ${{ github.workspace }}/prometheus/rules:/rules prom/prometheus:latest check rules /rules/security_rules.yml
+
+      - name: Deploy Monitoring Stack
+        run: |
+          sudo sysctl -w vm.max_map_count=262144
+          docker compose up -d
+          echo "Waiting for services to become healthy..."
+          sleep 60
+
+      - name: Verify Prometheus Targets Healthy
+        run: |
+          UNHEALTHY=$(curl -s http://localhost:9090/api/v1/targets | jq -r '.data.activeTargets[] | select(.health != "up") | .labels.job')
+          if [ -n "$UNHEALTHY" ]; then
+            echo "::error::Unhealthy targets: $UNHEALTHY"
+            exit 1
+          fi
+          echo "All Prometheus targets are UP!"
+
+      - name: Generate Simulation Traffic & Check Elasticsearch Index
+        run: |
+          chmod +x ./simulate-traffic.sh
+          ./simulate-traffic.sh
+          sleep 30
+          COUNT=$(curl -s -u elastic:StrongPass@123 http://localhost:9200/security-logs-*/_count | jq '.count')
+          echo "Elasticsearch indexed documents: $COUNT"
+          [ "${COUNT:-0}" -gt 0 ] || { echo "::error::No logs indexed"; exit 1; }
+
+      - name: Verify Grafana Health & Dashboards
+        run: |
+          curl -sf http://localhost:3000/api/health
+          curl -sf -u admin:admin@grafana "http://localhost:3000/api/search?query=DevSecOps"
