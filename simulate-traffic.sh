@@ -18,7 +18,7 @@ for i in $(seq 1 50); do
 done
 
 echo "=== 3. Triggering attack spike on app-metrics ==="
-curl -s http://localhost:8080/trigger-attack
-curl -s http://localhost:8080/trigger-attack
+curl -s http://localhost:18080/trigger-attack
+curl -s http://localhost:18080/trigger-attack
 
 echo "=== Done! Wait ~15-30 seconds for Filebeat/Logstash/Prometheus to ingest. ==="

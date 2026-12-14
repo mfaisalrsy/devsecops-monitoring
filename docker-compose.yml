@@ -133,7 +133,7 @@ services:
       - ./app:/app:ro
     command: ["python3", "metrics_sim.py"]
     ports:
-      - "8080:8080"
+      - "18080:8080"
     networks:
       - monitoring
 
@@ -170,7 +170,7 @@ services:
     image: grafana/grafana:latest
     container_name: grafana
     ports:
-      - "3000:3000"
+      - "13000:3000"
     environment:
       - GF_SECURITY_ADMIN_USER=admin
       - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD}
